@@ -32,14 +32,22 @@ class _Node(Generic[V]):
 class HashTable(Generic[V]):
     """A hash table for string keys that resolves collisions with linked chains."""
 
-    def __init__(self, max_load: float | None = 0.75) -> None:
+    def __init__(
+        self,
+        max_load: float | None = 0.75,
+        initial_capacity: int = _INITIAL_CAPACITY,
+    ) -> None:
         if max_load is not None:
             if isinstance(max_load, bool) or not isinstance(max_load, (int, float)):
                 raise TypeError("max_load must be a positive number or None")
             if max_load <= 0:
                 raise ValueError("max_load must be positive")
+        if isinstance(initial_capacity, bool) or not isinstance(initial_capacity, int):
+            raise TypeError("initial_capacity must be a positive integer")
+        if initial_capacity <= 0:
+            raise ValueError("initial_capacity must be positive")
 
-        self._buckets: list[_Node[V] | None] = [None] * _INITIAL_CAPACITY
+        self._buckets: list[_Node[V] | None] = [None] * initial_capacity
         self._size = 0
         self.max_load = max_load
         self.last_comparisons = 0
