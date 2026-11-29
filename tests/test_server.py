@@ -83,6 +83,66 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn('href="https://mobile.example.test/0"', page)
 
+    def test_home_offers_hash_backend_choice(self):
+        status, _, page = self.request("GET", "/")
+
+        self.assertEqual(status, 200)
+        self.assertIn('name="backend"', page)
+        self.assertIn('value="chaining"', page)
+        self.assertIn('value="linear"', page)
+
+    def test_linear_short_links_use_distinct_routes_and_resolve_correctly(self):
+        urls = (
+            "https://example.com/linear-first",
+            "https://example.com/linear-second",
+        )
+        for expected_code, url in enumerate(urls):
+            body = urlencode({"url": url, "backend": "linear"})
+            status, _, page = self.request(
+                "POST",
+                "/shorten",
+                body,
+                {"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            self.assertEqual(status, 200)
+            self.assertIn(f"/linear/{expected_code}", page)
+
+        for code, url in enumerate(urls):
+            status, headers, _ = self.request("GET", f"/linear/{code}")
+            self.assertEqual(status, 302)
+            self.assertEqual(headers.get("Location"), url)
+
+        status, headers, _ = self.request("GET", "/0")
+        self.assertEqual(status, 404)
+
+    def test_linear_table_shows_actual_probe_path_and_horner_calculations(self):
+        for url in (
+            "https://example.com/a",
+            "https://example.com/i",
+        ):
+            body = urlencode({"url": url, "backend": "linear"})
+            self.request(
+                "POST",
+                "/shorten",
+                body,
+                {"Content-Type": "application/x-www-form-urlencoded"},
+            )
+
+        status, _, page = self.request("GET", "/table?backend=linear")
+
+        self.assertEqual(status, 200)
+        self.assertIn("선형 탐지", page)
+        self.assertIn("배치 세대", page)
+        self.assertIn("최초 해시값", page)
+        self.assertIn("호너 해시 계산", page)
+        self.assertIn("실제 탐색한 칸 순서", page)
+        self.assertIn("충돌한 칸", page)
+        self.assertIn("최종 저장 위치", page)
+        self.assertIn("탐색 횟수", page)
+        self.assertIn('class="slot collision', page)
+        self.assertIn('class="slot path', page)
+        self.assertIn("(31 ×", page)
+
     def test_table_shows_actual_collision_chain_and_horner_trace(self):
         first_url = "https://example.com/a"
         second_url = "https://example.com/i"

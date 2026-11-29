@@ -1,29 +1,40 @@
-"""In-memory URL shortener backed by the project's separate-chaining table."""
+"""In-memory URL shortener backed by a selectable project hash table."""
 
+from typing import TypeAlias
 from urllib.parse import urlsplit
 
 from src.base62 import decode, encode
 from src.hash_table import HashTable
+from src.linear_probing import LinearProbing
 
 _MAX_URL_LENGTH = 2048
 _SUPPORTED_SCHEMES = ("http", "https")
+HashIndex: TypeAlias = HashTable[str] | LinearProbing[str]
 
 
 class Shortener:
     """Shorten valid HTTP(S) URLs and resolve their base-62 codes."""
 
-    def __init__(self) -> None:
-        self._url_to_code: HashTable[str] = HashTable()
-        self._code_to_url: HashTable[str] = HashTable()
+    def __init__(self, backend: str = "chaining") -> None:
+        if backend == "chaining":
+            table_type = HashTable
+        elif backend == "linear":
+            table_type = LinearProbing
+        else:
+            raise ValueError("backend must be 'chaining' or 'linear'")
+
+        self.backend = backend
+        self._url_to_code: HashIndex = table_type()
+        self._code_to_url: HashIndex = table_type()
         self._next_id = 0
 
     @property
-    def url_to_code_table(self) -> HashTable[str]:
+    def url_to_code_table(self) -> HashIndex:
         """Expose the actual URL index for table visualization."""
         return self._url_to_code
 
     @property
-    def code_to_url_table(self) -> HashTable[str]:
+    def code_to_url_table(self) -> HashIndex:
         """Expose the actual reverse index for inspection."""
         return self._code_to_url
 
